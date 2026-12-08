@@ -53,7 +53,7 @@ export function toChecklist(value: unknown): ChecklistItem[] {
 /* ------------------------------------------------------- timeframe reads */
 
 /** The charts read top-down, highest first. Mirrors the API's list. */
-export const TIMEFRAMES = ['1D', '4H', '1H', '30m', '15m', '1m'] as const
+export const TIMEFRAMES = ['1D', '4H', '1H', '30m', '15m', '5m', '1m'] as const
 export type Timeframe = (typeof TIMEFRAMES)[number]
 
 /**
@@ -67,6 +67,7 @@ export const DEFAULT_TIMEFRAME_OPTIONS: Record<Timeframe, string[]> = {
   '1H': ['Uptrend', 'Downtrend', 'Range'],
   '30m': ['Uptrend', 'Downtrend', 'Range'],
   '15m': ['FVG', 'IFVG', 'Liquidity sweep', 'Market structure shift'],
+  '5m': ['FVG', 'Order block', 'Market structure shift', 'Confirmation'],
   '1m': ['Long entry', 'Short entry', 'Confirmation'],
 }
 
