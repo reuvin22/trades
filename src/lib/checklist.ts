@@ -267,3 +267,45 @@ export function summariseChecklist(
     plPartial: total(partial),
   }
 }
+
+/* ------------------------------------------------------------------ usage */
+
+export type ChecklistUsage = {
+  /** Every trade in view, open ones included: using the checklist is about the entry, not the result. */
+  trades: number
+  /** Trades with at least one item done. */
+  used: number
+  /** Trades with a timeframe read logged. */
+  withReads: number
+  /** Distinct days with a trade, and how many of them had every daily item ticked. */
+  tradingDays: number
+  preparedDays: number
+  /** Each item, most used first. */
+  items: { item: ChecklistItem; count: number; rate: number }[]
+}
+
+/** How often the checklist, each item on it and the timeframe analysis are actually used. */
+export function checklistUsage(items: ChecklistItem[], trades: StoredTrade[], days: DayTicks): ChecklistUsage {
+  const daily = items.filter((item) => item.scope === 'day')
+  const tradingDays = new Set(
+    trades.map((trade) => tradeDate(trade)).filter((when): when is Date => when !== null).map(dayKey),
+  )
+  const preparedDays = daily.length
+    ? [...tradingDays].filter((day) => daily.every((item) => (days[day] ?? []).includes(item.id))).length
+    : 0
+  const rate = (count: number) => (trades.length ? (count / trades.length) * 100 : 0)
+
+  return {
+    trades: trades.length,
+    used: trades.filter((trade) => items.some((item) => isDone(item, trade, days))).length,
+    withReads: trades.filter((trade) => trade.timeframeReads.length > 0).length,
+    tradingDays: tradingDays.size,
+    preparedDays,
+    items: items
+      .map((item) => {
+        const count = trades.filter((trade) => isDone(item, trade, days)).length
+        return { item, count, rate: rate(count) }
+      })
+      .sort((a, b) => b.rate - a.rate),
+  }
+}

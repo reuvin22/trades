@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { TickList } from './ChecklistParts'
+import { ChecklistUsageView, TickList } from './ChecklistParts'
 import { CARD, LINK, NEG, PANEL, PANEL_EMPTY, PANEL_HEAD, PANEL_NOTE, PANEL_TITLE, POS } from './ui'
 import { summariseChecklist, useChecklistDays, type ChecklistItem } from '../lib/checklist'
 import { readableApiError } from '../lib/api'
@@ -75,6 +75,14 @@ export function ChecklistCard({ items, trades }: { items: ChecklistItem[]; trade
             </div>
           </dl>
         )}
+      </div>
+
+      <div className="col-span-full border-t border-line pt-16">
+        <div className={PANEL_HEAD}>
+          <h3 className={PANEL_TITLE}>Checklist usage</h3>
+          <span className={PANEL_NOTE}>{trades.length} trades</span>
+        </div>
+        <ChecklistUsageView items={items} trades={trades} days={days} bare />
       </div>
     </article>
   )

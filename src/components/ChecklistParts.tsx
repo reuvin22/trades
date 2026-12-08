@@ -1,5 +1,11 @@
 import { useMemo } from 'react'
 import {
+  BAR_FILL,
+  BAR_LINE,
+  BAR_LIST,
+  BAR_NAME,
+  BAR_TRACK,
+  BAR_VALUE,
   CARD,
   NEG,
   PANEL,
@@ -19,7 +25,7 @@ import {
   TD,
   TH,
 } from './ui'
-import { SCOPE_LABEL, summariseChecklist, summariseReads, type ChecklistItem, type DayTicks } from '../lib/checklist'
+import { SCOPE_LABEL, checklistUsage, summariseChecklist, summariseReads, type ChecklistItem, type DayTicks } from '../lib/checklist'
 import type { StoredTrade } from '../lib/trades'
 
 type Money = (value: number) => string
@@ -210,6 +216,83 @@ export function TimeframeResults({ trades, money }: { trades: StoredTrade[]; mon
           </table>
         </div>
       )}
+    </section>
+  )
+}
+
+/**
+ * How often the checklist is used: on how many trades, on how many trading
+ * days the preparation was done, and each item's share of trades.
+ * `bare` drops the card, for use inside one that already exists.
+ */
+export function ChecklistUsageView({
+  items,
+  trades,
+  days,
+  bare = false,
+}: {
+  items: ChecklistItem[]
+  trades: StoredTrade[]
+  days: DayTicks
+  bare?: boolean
+}) {
+  const usage = useMemo(() => checklistUsage(items, trades, days), [items, trades, days])
+  const share = (count: number, of: number) => (of ? `${Math.round((count / of) * 100)}%` : '—')
+  const hasDaily = items.some((item) => item.scope === 'day')
+
+  const body =
+    items.length === 0 || usage.trades === 0 ? (
+      <p className={PANEL_EMPTY}>
+        {items.length === 0 ? 'Add items to your checklist to track how often you use it.' : 'No trades in this range yet.'}
+      </p>
+    ) : (
+      <div className="flex flex-col gap-16">
+        <dl className="grid grid-cols-3 gap-12 max-[560px]:grid-cols-1 [&_dd]:mt-4 [&_dd]:text-[22px] [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-[11px] [&_dt]:text-fg-muted [&_p]:text-[11px] [&_p]:text-fg-muted">
+          <div>
+            <dt>Checklist used</dt>
+            <dd>{share(usage.used, usage.trades)}</dd>
+            <p>{usage.used} of {usage.trades} trades</p>
+          </div>
+          <div>
+            <dt>Days fully prepared</dt>
+            <dd>{hasDaily ? share(usage.preparedDays, usage.tradingDays) : '—'}</dd>
+            <p>{hasDaily ? `${usage.preparedDays} of ${usage.tradingDays} trading days` : 'No daily items'}</p>
+          </div>
+          <div>
+            <dt>Timeframe analysis</dt>
+            <dd>{share(usage.withReads, usage.trades)}</dd>
+            <p>{usage.withReads} of {usage.trades} trades</p>
+          </div>
+        </dl>
+
+        <div className={BAR_LIST}>
+          {usage.items.map(({ item, count, rate }) => (
+            <div key={item.id} className={BAR_LINE} title={`${item.label} — ${SCOPE_LABEL[item.scope]}`}>
+              <span className={`${BAR_NAME} w-160! max-[560px]:w-110!`}>{item.label}</span>
+              <span className={BAR_TRACK}>
+                <span className={`${BAR_FILL} left-0 ${item.scope === 'day' ? 'bg-amber' : 'bg-accent'}`} style={{ width: `${rate}%` }} />
+              </span>
+              <span className={`${BAR_VALUE} w-96!`}>
+                {Math.round(rate)}% <span className="text-fg-muted">· {count}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="text-[11px] text-fg-muted">
+          <span className="mr-4 inline-block size-8 rounded-full bg-accent" /> Per trade
+          <span className="mr-4 ml-12 inline-block size-8 rounded-full bg-amber" /> Daily, counted on every trade that day
+        </p>
+      </div>
+    )
+
+  if (bare) return body
+  return (
+    <section className={`${CARD} ${PANEL}`}>
+      <div className={PANEL_HEAD}>
+        <h3 className={PANEL_TITLE}>Checklist usage</h3>
+        <span className={PANEL_NOTE}>{usage.trades} trades</span>
+      </div>
+      {body}
     </section>
   )
 }
