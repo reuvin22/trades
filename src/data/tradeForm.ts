@@ -27,6 +27,8 @@ export type TradeEntry = {
   compliedEntry: Compliance
   compliedExit: Compliance
   compliedManagement: Compliance
+  /** Ids of the per-trade checklist items ticked before entry. */
+  checklist: string[]
   emotionBefore: string
   emotionDuring: string
   mistakes: string[]
@@ -137,6 +139,7 @@ export const EMPTY_TRADE: TradeEntry = {
   compliedEntry: '',
   compliedExit: '',
   compliedManagement: '',
+  checklist: [],
   emotionBefore: '',
   emotionDuring: '',
   mistakes: [],

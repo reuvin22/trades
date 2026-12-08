@@ -37,6 +37,7 @@ export type StoredTrade = {
   compliedEntry: string
   compliedExit: string
   compliedManagement: string
+  checklist: string[]
   emotionBefore: string
   emotionDuring: string
   mistakes: string[]
@@ -137,6 +138,7 @@ export function toStored(wire: TradeWire): StoredTrade {
     compliedEntry: String(wire.complied_entry ?? ''),
     compliedExit: String(wire.complied_exit ?? ''),
     compliedManagement: String(wire.complied_management ?? ''),
+    checklist: Array.isArray(wire.checklist) ? wire.checklist.map(String) : [],
     emotionBefore: String(wire.emotion_before ?? ''),
     emotionDuring: String(wire.emotion_during ?? ''),
     mistakes: Array.isArray(wire.mistakes) ? wire.mistakes.map(String) : [],
@@ -175,6 +177,7 @@ function toWire(trade: TradeEntry): Record<string, unknown> {
     complied_entry: trade.compliedEntry,
     complied_exit: trade.compliedExit,
     complied_management: trade.compliedManagement,
+    checklist: trade.checklist,
     emotion_before: trade.emotionBefore,
     emotion_during: trade.emotionDuring,
     mistakes: trade.mistakes,
@@ -269,6 +272,7 @@ export function toEntry(trade: StoredTrade): TradeEntry {
     compliedEntry: trade.compliedEntry as TradeEntry['compliedEntry'],
     compliedExit: trade.compliedExit as TradeEntry['compliedExit'],
     compliedManagement: trade.compliedManagement as TradeEntry['compliedManagement'],
+    checklist: trade.checklist,
     emotionBefore: trade.emotionBefore,
     emotionDuring: trade.emotionDuring,
     mistakes: trade.mistakes,

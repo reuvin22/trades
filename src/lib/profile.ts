@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { toChecklist, type ChecklistItem } from './checklist'
 import { readCache, writeCache } from './cache'
 import { apiFetch, date, num, readableApiError } from './api'
 import type { AuthUser } from './useAuth'
@@ -57,6 +58,8 @@ export type Profile = {
   propPayouts?: PropPayout[]
   /** Separate journals, one per trading account or challenge phase. */
   journalAccounts?: string[]
+  /** The trader's own pre-trade checklist, edited on the Checklist page. */
+  checklist?: ChecklistItem[]
 
   /** Which kind of account this is. Defaults to individual. */
   accountType?: AccountType
@@ -177,6 +180,15 @@ export async function savePropAccounts(accounts: PropAccount[]): Promise<Profile
   const wire = await apiFetch<ProfileWire>('/api/v1/me', {
     method: 'PATCH',
     body: { prop_accounts: accounts },
+  })
+  return toProfile(wire)
+}
+
+/** The trader's checklist, replaced whole. */
+export async function saveChecklist(items: ChecklistItem[]): Promise<Profile> {
+  const wire = await apiFetch<ProfileWire>('/api/v1/me', {
+    method: 'PATCH',
+    body: { checklist: items },
   })
   return toProfile(wire)
 }
@@ -403,6 +415,7 @@ function toProfile(wire: ProfileWire): Profile {
     propAccounts: toPropAccounts(wire.prop_accounts),
     propFirms: Array.isArray(wire.prop_firms) ? wire.prop_firms.map(String) : [],
     journalAccounts: Array.isArray(wire.journal_accounts) ? wire.journal_accounts.map(String) : [],
+    checklist: toChecklist(wire.checklist),
     propPayouts: Array.isArray(wire.prop_payouts)
       ? wire.prop_payouts.map((row: Record<string, unknown>) => ({
           id: String(row.id ?? ''),

@@ -83,6 +83,9 @@ const Analytics = lazy(() =>
 const Billing = lazy(() =>
   import('./pages/Billing').then((module) => ({ default: module.Billing })),
 )
+const Checklist = lazy(() =>
+  import('./pages/Checklist').then((module) => ({ default: module.Checklist })),
+)
 const Calendar = lazy(() =>
   import('./pages/Calendar').then((module) => ({ default: module.Calendar })),
 )
@@ -251,6 +254,8 @@ function TraderView({
       return <Analytics trades={trades} profile={profile} />
     case 'calendar':
       return <Calendar trades={allTrades} profile={profile} />
+    case 'checklist':
+      return <Checklist trades={trades} profile={profile} onSaved={reloadProfile} />
     case 'coach':
       return <AiCoach user={user} profile={profile} tradeCount={trades.length} />
     case 'community':
@@ -563,6 +568,7 @@ function App() {
         open={logging}
         account={logTo}
         journals={journalsOf(profile, trades)}
+        checklist={profile?.checklist ?? []}
         setups={profile?.strategies ?? []}
         onClose={() => setLogging(false)}
         onSave={async (trade) => {

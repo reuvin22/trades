@@ -4,6 +4,7 @@ import {
   AnalyticsIcon,
   AuditIcon,
   CalendarIcon,
+  CheckCircleIcon,
   CoachIcon,
   CommunityIcon,
   CompetitionIcon,
@@ -76,6 +77,7 @@ const TRADER_TREE: NavEntry[] = [
     children: [
       { route: 'journal', label: 'Trade Journal', icon: JournalIcon },
       { route: 'calendar', label: 'Calendar', icon: CalendarIcon },
+      { route: 'checklist', label: 'Checklist', icon: CheckCircleIcon },
     ],
   },
   {

@@ -1,0 +1,173 @@
+import { useMemo } from 'react'
+import {
+  CARD,
+  NEG,
+  PANEL,
+  PANEL_EMPTY,
+  PANEL_HEAD,
+  PANEL_NOTE,
+  PANEL_TITLE,
+  POS,
+  ROW,
+  SUMMARY_CARD,
+  SUMMARY_FOOT,
+  SUMMARY_LABEL,
+  SUMMARY_ROW,
+  SUMMARY_VALUE,
+  TABLE,
+  TABLE_WRAP,
+  TD,
+  TH,
+} from './ui'
+import { SCOPE_LABEL, summariseChecklist, type ChecklistItem, type DayTicks } from '../lib/checklist'
+import type { StoredTrade } from '../lib/trades'
+
+type Money = (value: number) => string
+
+/** One tickable row. The tick rides on aria-pressed, like the app's other toggles. */
+export const TICK =
+  'flex w-full items-center gap-12 rounded-sm border border-line bg-tint-1 px-14 py-11 text-left text-[13.5px] text-fg-dim ' +
+  'transition-[color,background-color,border-color] duration-150 hover:border-line-strong hover:text-fg-strong ' +
+  'disabled:cursor-not-allowed disabled:opacity-60 ' +
+  'aria-pressed:border-[color-mix(in_srgb,var(--color-green)_45%,transparent)] aria-pressed:bg-[color-mix(in_srgb,var(--color-green)_9%,transparent)] aria-pressed:text-fg-strong ' +
+  '[&>i]:grid [&>i]:size-18 [&>i]:flex-none [&>i]:place-items-center [&>i]:rounded-[5px] [&>i]:border [&>i]:border-line-strong [&>i]:text-[11px] [&>i]:not-italic [&>i]:text-transparent ' +
+  'aria-pressed:[&>i]:border-green aria-pressed:[&>i]:bg-green aria-pressed:[&>i]:text-white'
+
+/** A list of items to tick, as rows. Used for the day's preparation and for a trade. */
+export function TickList({
+  items,
+  checked,
+  onToggle,
+  disabled,
+}: {
+  items: ChecklistItem[]
+  checked: string[]
+  onToggle: (id: string) => void
+  disabled?: boolean
+}) {
+  return (
+    <div className="flex flex-col gap-7">
+      {items.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={TICK}
+          aria-pressed={checked.includes(item.id)}
+          disabled={disabled}
+          onClick={() => onToggle(item.id)}
+        >
+          <i aria-hidden>✓</i>
+          <span className="min-w-0 flex-1 break-words">{item.label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function percent(value: number | null): string {
+  return value === null ? '—' : `${Math.round(value)}%`
+}
+
+function signedMoney(value: number, money: Money): string {
+  return `${value > 0 ? '+' : ''}${money(value)}`
+}
+
+function tone(value: number): string {
+  return value > 0 ? POS : value < 0 ? NEG : 'text-fg-muted'
+}
+
+/**
+ * What the checklist is worth: results with every item done against the rest,
+ * then each item on its own. Shared by the Checklist page and Analytics.
+ */
+export function ChecklistResults({
+  items,
+  trades,
+  days,
+  money,
+}: {
+  items: ChecklistItem[]
+  trades: StoredTrade[]
+  days: DayTicks
+  money: Money
+}) {
+  const summary = useMemo(() => summariseChecklist(items, trades, days), [items, trades, days])
+
+  if (items.length === 0) {
+    return <p className={PANEL_EMPTY}>Add items to your checklist to see how following it changes your results.</p>
+  }
+  if (summary.closed === 0) {
+    return <p className={PANEL_EMPTY}>No closed trades yet. Results appear here once trades have a P&amp;L.</p>
+  }
+
+  const followed = (summary.full / summary.closed) * 100
+
+  return (
+    <div className="flex flex-col gap-16">
+      <div className={SUMMARY_ROW}>
+        <article className={`${CARD} ${SUMMARY_CARD}`}>
+          <p className={SUMMARY_LABEL}>Checklist followed</p>
+          <p className={`${SUMMARY_VALUE} ${followed >= 70 ? POS : followed >= 40 ? 'text-amber' : NEG}`}>{percent(followed)}</p>
+          <p className={SUMMARY_FOOT}>
+            {summary.full} of {summary.closed} closed trades had every item done
+          </p>
+        </article>
+        <article className={`${CARD} ${SUMMARY_CARD}`}>
+          <p className={SUMMARY_LABEL}>Win rate</p>
+          <p className={SUMMARY_VALUE}>
+            {percent(summary.winRateFull)}
+            <span className="ml-8 text-[15px] font-normal text-fg-muted">vs {percent(summary.winRatePartial)}</span>
+          </p>
+          <p className={SUMMARY_FOOT}>Full checklist vs skipped items</p>
+        </article>
+        <article className={`${CARD} ${SUMMARY_CARD}`}>
+          <p className={SUMMARY_LABEL}>Net P&amp;L</p>
+          <p className={`${SUMMARY_VALUE} ${tone(summary.plFull)}`}>{signedMoney(summary.plFull, money)}</p>
+          <p className={SUMMARY_FOOT}>
+            Full checklist · <span className={tone(summary.plPartial)}>{signedMoney(summary.plPartial, money)}</span> when items were skipped
+          </p>
+        </article>
+      </div>
+
+      <section className={`${CARD} ${PANEL}`}>
+        <div className={PANEL_HEAD}>
+          <h3 className={PANEL_TITLE}>By item</h3>
+          <span className={PANEL_NOTE}>{summary.closed} closed trades</span>
+        </div>
+        <div className={`${TABLE_WRAP} mt-0!`}>
+          <table className={TABLE}>
+            <thead>
+              <tr>
+                <th className={TH}>Item</th>
+                <th className={TH}>Type</th>
+                <th className={TH}>Done</th>
+                <th className={TH}>Win rate done</th>
+                <th className={TH}>Win rate skipped</th>
+                <th className={TH}>P&amp;L done</th>
+                <th className={TH}>P&amp;L skipped</th>
+              </tr>
+            </thead>
+            <tbody>
+              {summary.rows.map((row) => (
+                <tr key={row.item.id} className={ROW}>
+                  <td className={`${TD} font-medium text-fg-strong`}>{row.item.label}</td>
+                  <td className={`${TD} text-[12px] text-fg-muted`}>{SCOPE_LABEL[row.item.scope]}</td>
+                  <td className={`${TD} tabular-nums`}>
+                    {percent((row.done / summary.closed) * 100)}
+                    <span className="ml-6 text-[11.5px] text-fg-muted">
+                      {row.done}/{summary.closed}
+                    </span>
+                  </td>
+                  <td className={`${TD} tabular-nums`}>{percent(row.winRateDone)}</td>
+                  <td className={`${TD} tabular-nums text-fg-muted`}>{percent(row.winRateSkipped)}</td>
+                  <td className={`${TD} tabular-nums ${tone(row.plDone)}`}>{signedMoney(row.plDone, money)}</td>
+                  <td className={`${TD} tabular-nums ${tone(row.plSkipped)}`}>{signedMoney(row.plSkipped, money)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  )
+}

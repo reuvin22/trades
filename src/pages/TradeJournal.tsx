@@ -14,6 +14,7 @@ import type { Profile as ProfileRecord } from '../lib/profile'
 import { moneyIn } from '../lib/journalStats'
 import { SESSION_LABELS } from '../data/tradeForm'
 import { journalLabel, journalsOf } from '../lib/journalAccounts'
+import type { ChecklistItem } from '../lib/checklist'
 
 type TradeJournalProps = { uid: string | null; trades: StoredTrade[]; loading: boolean; error: string | null; reload: () => void; profile: ProfileRecord | null }
 type Money = (value: number) => string
@@ -55,7 +56,9 @@ function ReviewCard({ label, value }: { label: string; value: string }) {
 }
 
 /** Every figure the trade was logged with, so the journal is the record rather than a summary of it. */
-function TradeFacts({ trade, money }: { trade: StoredTrade; money: Money }) {
+function TradeFacts({ trade, money, checklist }: { trade: StoredTrade; money: Money; checklist: ChecklistItem[] }) {
+  const perTrade = checklist.filter((item) => item.scope === 'trade')
+  const ticked = perTrade.filter((item) => trade.checklist.includes(item.id))
   const pl = trade.netPl
   const facts: [string, string, string?][] = [
     ['Net P&L', signed(pl, money), pl === null ? '' : pl >= 0 ? 'good' : 'bad'],
@@ -75,6 +78,9 @@ function TradeFacts({ trade, money }: { trade: StoredTrade; money: Money }) {
     ['Emotion before', trade.emotionBefore || '—'],
     ['Emotion during', trade.emotionDuring || '—'],
   ]
+  if (perTrade.length) {
+    facts.push(['Checklist', `${ticked.length} / ${perTrade.length}${ticked.length ? ` · ${ticked.map((item) => item.label).join(', ')}` : ''}`, ticked.length === perTrade.length ? 'good' : ''])
+  }
 
   return <section className="journal-facts-panel">
     <h3>Trade data</h3>
@@ -88,7 +94,7 @@ function TradeFacts({ trade, money }: { trade: StoredTrade; money: Money }) {
   </section>
 }
 
-function JournalWorkspace({ trades, loading, money, onOpen }: { trades: StoredTrade[]; loading: boolean; money: Money; onOpen: (trade: StoredTrade) => void }) {
+function JournalWorkspace({ trades, loading, money, checklist, onOpen }: { trades: StoredTrade[]; loading: boolean; money: Money; checklist: ChecklistItem[]; onOpen: (trade: StoredTrade) => void }) {
   const [query, setQuery] = useState('')
   // The id, not the trade: a copy of the object would keep showing what the
   // trade said before an edit until the page was reloaded. Looked up from the
@@ -128,7 +134,7 @@ function JournalWorkspace({ trades, loading, money, onOpen }: { trades: StoredTr
         <div>{selected && <span>{position} of {visible.length}</span>}{selected && <button type="button" onClick={() => onOpen(selected)}>Open full trade</button>}</div>
       </div>
       {selected ? <>
-        <TradeFacts trade={selected} money={money} />
+        <TradeFacts trade={selected} money={money} checklist={checklist} />
         <div className="journal-notes"><article><h3>Catalyst / Rationale</h3><p>{selected.rationale || 'No rationale recorded for this trade.'}</p></article><article><h3>Additional notes</h3><p>{selected.notes || 'No notes recorded for this trade.'}</p></article></div>
         <div className="journal-reviews"><ReviewCard label="Entry Rule" value={selected.compliedEntry} /><ReviewCard label="Exit Rule" value={selected.compliedExit} /><ReviewCard label="Management" value={selected.compliedManagement} /></div>
         <div className="journal-linked"><div><h3>Chart screenshots</h3></div>{selected.screenshots.length ? <ChartStrip keys={selected.screenshots} /> : <p>No chart screenshots attached to this trade.</p>}</div>
@@ -156,9 +162,9 @@ export function TradeJournal({ profile, trades, loading, error, reload }: TradeJ
   return <div className="terminal-page terminal-journal journal-page">
     <header className="journal-page-head"><div><h1>Journal</h1><p>Review your preparation, execution, and lessons from every trade.</p></div><div><RangeMenu presets={['ALL', '7D', '30D', '90D']} range={range} custom={custom} onPreset={(next) => { setRange(next); setCustom(null) }} onCustom={setCustom} /><button type="button" onClick={() => setImporting(true)}>Import</button><button type="button" onClick={() => downloadCsv(shown)}>Export</button></div></header>
     {error && <p className="journal-error" role="alert">{error}</p>}
-    <JournalWorkspace trades={shown} loading={loading} money={money} onOpen={setActive} />
+    <JournalWorkspace trades={shown} loading={loading} money={money} checklist={profile?.checklist ?? []} onOpen={setActive} />
     <TradeActions trade={active} onClose={() => setActive(null)} onEdit={(trade) => { setActive(null); setEditing(trade) }} onDelete={async (trade) => { try { await deleteTrade(trade.id); setActive(null); reload(); toast.success('Trade deleted', `${trade.ticker || 'Trade'} removed.`) } catch (cause) { toast.error('Could not delete trade', readableApiError(cause)) } }} />
-    <QuickAddTrade open={editing !== null} initial={editing ? toEntry(editing) : null} journals={journalsOf(profile, trades)} setups={profile?.strategies ?? []} onClose={() => setEditing(null)} onSave={async (entry) => { if (!editing) return; await updateTrade(editing.id, entry); setEditing(null); reload() }} />
+    <QuickAddTrade open={editing !== null} initial={editing ? toEntry(editing) : null} journals={journalsOf(profile, trades)} checklist={profile?.checklist ?? []} setups={profile?.strategies ?? []} onClose={() => setEditing(null)} onSave={async (entry) => { if (!editing) return; await updateTrade(editing.id, entry); setEditing(null); reload() }} />
     <CsvImport open={importing} onClose={() => setImporting(false)} onImported={reload} />
   </div>
 }

@@ -10,7 +10,9 @@ import {
 } from '../components/AnalyticsSections'
 import { TradeLog, type LogVariant } from '../components/TradeLog'
 import { AnalyticsBoard } from '../components/AnalyticsBoard'
-import { PAGE_HEAD, PAGE_SUB, PAGE_TITLE, ROW_STAGGER, TAB, TAB_ON, TABS } from '../components/ui'
+import { PAGE_HEAD, PAGE_SUB, PAGE_TITLE, ROW_STAGGER, SECTION_ASK, TAB, TAB_ON, TABS } from '../components/ui'
+import { ChecklistResults } from '../components/ChecklistParts'
+import { useChecklistDays } from '../lib/checklist'
 import { deriveStats, startingCapital } from '../lib/stats'
 import { moneyIn } from '../lib/journalStats'
 import type { StoredTrade } from '../lib/trades'
@@ -41,6 +43,8 @@ const SECTIONS = [
   { key: 'time', label: 'Time', view: TimeSection },
   { key: 'behaviour', label: 'Behaviour', view: BehaviourSection },
   { key: 'execution', label: 'Execution', view: ExecutionSection },
+  // No shared view: it needs the checklist and the daily ticks. See ChecklistTab.
+  { key: 'checklist', label: 'Checklist', view: null },
 ] as const
 
 type SectionKey = (typeof SECTIONS)[number]['key']
@@ -52,6 +56,28 @@ const LOGS: Partial<Record<SectionKey, LogVariant>> = {
   time: 'time',
   behaviour: 'behaviour',
   execution: 'execution',
+}
+
+/** Which checklist items, done or skipped, line up with results. */
+function ChecklistTab({
+  trades,
+  profile,
+  money,
+}: {
+  trades: StoredTrade[]
+  profile: ProfileRecord | null
+  money: (value: number) => string
+}) {
+  const { days } = useChecklistDays()
+  return (
+    <>
+      <p className={SECTION_ASK}>
+        Whether your own rules pay. Each item is compared on the trades where you did it against the
+        ones where you skipped it; daily items count for every trade that day.
+      </p>
+      <ChecklistResults items={profile?.checklist ?? []} trades={trades} days={days} money={money} />
+    </>
+  )
 }
 
 export function Analytics({ trades, profile }: AnalyticsProps) {
@@ -95,7 +121,11 @@ export function Analytics({ trades, profile }: AnalyticsProps) {
       {/* Keyed on the section, so switching replays the entrance rather than
           swapping content under a stationary card. */}
       <div key={open} className={`flex flex-col gap-18 ${ROW_STAGGER} ${open === 'overview' ? 'hidden' : ''}`}>
-        <Section trades={trades} stats={stats} capital={capital} money={money} />
+        {open === 'checklist' ? (
+          <ChecklistTab trades={trades} profile={profile} money={money} />
+        ) : (
+          <Section trades={trades} stats={stats} capital={capital} money={money} />
+        )}
       </div>
 
       {/*

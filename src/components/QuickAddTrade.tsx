@@ -67,6 +67,8 @@ import {
 } from './ui'
 import { hasFeature } from '../lib/entitlements'
 import { journalLabel } from '../lib/journalAccounts'
+import type { ChecklistItem } from '../lib/checklist'
+import { TickList } from './ChecklistParts'
 
 type QuickAddTradeProps = {
   open: boolean
@@ -93,6 +95,8 @@ type QuickAddTradeProps = {
   account?: string
   /** Every journal, offered on the form. Hidden while there is only the default one. */
   journals?: string[]
+  /** The trader's checklist; the per-trade items are ticked here. */
+  checklist?: ChecklistItem[]
 }
 
 /**
@@ -170,7 +174,9 @@ export function QuickAddTrade({
   setups = [],
   account = '',
   journals = [],
+  checklist = [],
 }: QuickAddTradeProps) {
+  const perTrade = checklist.filter((item) => item.scope === 'trade')
   const editing = initial !== null
   const dialog = useRef<HTMLDialogElement>(null)
   const [trade, setTrade] = useState<TradeEntry>(EMPTY_TRADE)
@@ -529,6 +535,31 @@ export function QuickAddTrade({
               </label>
             </div>
           </fieldset>
+
+          {perTrade.length > 0 && (
+            <fieldset className={FIELD_GROUP}>
+              <legend className={FIELD_LEGEND}>
+                <span className={GROUP_GLYPH}>&#9989;</span>
+                Pre-trade checklist
+                <span className="ml-auto text-[11.5px] font-normal text-fg-muted">
+                  {trade.checklist.filter((id) => perTrade.some((item) => item.id === id)).length} / {perTrade.length}
+                </span>
+              </legend>
+              <TickList
+                items={perTrade}
+                checked={trade.checklist}
+                onToggle={(id) =>
+                  update(
+                    'checklist',
+                    trade.checklist.includes(id)
+                      ? trade.checklist.filter((entry) => entry !== id)
+                      : [...trade.checklist, id],
+                  )
+                }
+              />
+              <p className={FIELD_HINT}>Daily items, like Pre-Market Analysis, are ticked once a day on the Checklist page.</p>
+            </fieldset>
+          )}
 
           <fieldset className={FIELD_GROUP}>
             <legend className={FIELD_LEGEND}>

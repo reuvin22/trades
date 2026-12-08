@@ -18,6 +18,7 @@ import { hasFeature, usePlan } from '../lib/entitlements'
 import { usePreferences } from '../lib/preferences'
 import { ConsistencyCard } from '../components/ConsistencyCard'
 import { PropStrip } from '../components/PropStrip'
+import { ChecklistCard } from '../components/ChecklistCard'
 
 type DashboardProps = { trades: StoredTrade[]; profile: Profile | null; onQuickAdd: () => void }
 const SPAN = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
@@ -77,6 +78,7 @@ export function Dashboard({ trades, profile, onQuickAdd }: DashboardProps) {
       <div className="terminal-metrics"><StatCards stats={stats} currency={money} opening={opening} /></div>
       <div className={discipline ? 'terminal-side' : 'terminal-side terminal-side-solo'}>{discipline && <DisciplineCard trades={shown} />}<PerformanceCalendar dailyPl={stats.dailyPl} /></div>
       {(props.length > 0 || payouts.length > 0) && <PropStrip accounts={props} payouts={payouts} />}
+      {(profile?.checklist?.length ?? 0) > 0 && <div className="terminal-checklist"><ChecklistCard items={profile?.checklist ?? []} trades={shown} /></div>}
       {/* `trades`, not `shown`: "best ever" means the whole journal, so the
           range picker above deliberately does not reach this card. */}
       {showConsistency && <div className="terminal-consistency"><ConsistencyCard trades={trades} money={money} /></div>}
