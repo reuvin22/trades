@@ -67,7 +67,7 @@ import {
 } from './ui'
 import { hasFeature } from '../lib/entitlements'
 import { journalLabel } from '../lib/journalAccounts'
-import { EMPTY_STRATEGY, TIMEFRAMES, optionsOf, togglePick, type ChecklistItem, type TimeframeStrategy } from '../lib/checklist'
+import { EMPTY_STRATEGY, TIMEFRAMES, optionsFor, togglePick, type ChecklistItem, type TimeframeStrategy } from '../lib/checklist'
 import { TickList } from './ChecklistParts'
 
 type QuickAddTradeProps = {
@@ -187,10 +187,6 @@ export function QuickAddTrade({
   const readFrames = TIMEFRAMES.filter(
     (tf) => strategy.timeframes.includes(tf) || trade.timeframeReads.some((read) => read.timeframe === tf),
   )
-  const readChoices = [
-    ...optionsOf(strategy),
-    ...checklist.map((item) => item.label).filter((label) => !optionsOf(strategy).includes(label)),
-  ]
   const [showGaps, setShowGaps] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -581,8 +577,10 @@ export function QuickAddTrade({
               <div className="flex flex-col gap-12">
                 {readFrames.map((timeframe) => {
                   const picks = trade.timeframeReads.find((read) => read.timeframe === timeframe)?.picks ?? []
-                  // A pick no longer offered stays visible on the trade that has it.
-                  const choices = [...readChoices, ...picks.filter((pick) => !readChoices.includes(pick))]
+                  // Only this timeframe's own options; a pick no longer offered
+                  // stays visible on the trade that has it.
+                  const offered = optionsFor(strategy, timeframe)
+                  const choices = [...offered, ...picks.filter((pick) => !offered.includes(pick))]
                   return (
                     <div key={timeframe} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-10">
                       <span className="pt-5 text-[13px] font-semibold tabular-nums text-fg-strong">{timeframe}</span>

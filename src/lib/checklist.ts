@@ -56,37 +56,45 @@ export function toChecklist(value: unknown): ChecklistItem[] {
 export const TIMEFRAMES = ['1D', '4H', '1H', '30m', '15m', '1m'] as const
 export type Timeframe = (typeof TIMEFRAMES)[number]
 
-/** Offered until the trader names their own. */
-export const DEFAULT_TIMEFRAME_OPTIONS = [
-  'Bullish bias',
-  'Bearish bias',
-  'Long',
-  'Short',
-  'Accumulation',
-  'Manipulation',
-  'Distribution',
-]
+/**
+ * What each timeframe is read for, until the trader edits its list: the
+ * higher timeframes give the bias, the middle ones the trend, the lower ones
+ * the entry.
+ */
+export const DEFAULT_TIMEFRAME_OPTIONS: Record<Timeframe, string[]> = {
+  '1D': ['Bullish bias', 'Bearish bias', 'Neutral'],
+  '4H': ['Bullish bias', 'Bearish bias', 'Accumulation', 'Manipulation', 'Distribution'],
+  '1H': ['Uptrend', 'Downtrend', 'Range'],
+  '30m': ['Uptrend', 'Downtrend', 'Range'],
+  '15m': ['FVG', 'IFVG', 'Liquidity sweep', 'Market structure shift'],
+  '1m': ['Long entry', 'Short entry', 'Confirmation'],
+}
 
-export type TimeframeStrategy = { timeframes: Timeframe[]; options: string[] }
+/** Each timeframe's own list; one never edited is absent and gets the defaults. */
+export type TimeframeStrategy = { timeframes: Timeframe[]; options: Partial<Record<Timeframe, string[]>> }
 export type TimeframeRead = { timeframe: Timeframe; picks: string[] }
 
-export const EMPTY_STRATEGY: TimeframeStrategy = { timeframes: [], options: [] }
+export const EMPTY_STRATEGY: TimeframeStrategy = { timeframes: [], options: {} }
 
 function isTimeframe(value: unknown): value is Timeframe {
   return TIMEFRAMES.includes(value as Timeframe)
 }
 
-/** The reads offered: the trader's own, or the defaults while they have none. */
-export function optionsOf(strategy: TimeframeStrategy): string[] {
-  return strategy.options.length > 0 ? strategy.options : DEFAULT_TIMEFRAME_OPTIONS
+/** The reads offered on one timeframe: the trader's list, or its defaults until they edit it. */
+export function optionsFor(strategy: TimeframeStrategy, timeframe: Timeframe): string[] {
+  return strategy.options[timeframe] ?? DEFAULT_TIMEFRAME_OPTIONS[timeframe]
 }
 
 export function toStrategy(value: unknown): TimeframeStrategy {
   const row = (value ?? {}) as Record<string, unknown>
-  return {
-    timeframes: Array.isArray(row.timeframes) ? row.timeframes.filter(isTimeframe) : [],
-    options: Array.isArray(row.options) ? row.options.map(String) : [],
+  const timeframes = Array.isArray(row.timeframes) ? row.timeframes.filter(isTimeframe) : []
+  const options: TimeframeStrategy['options'] = {}
+  if (row.options && typeof row.options === 'object' && !Array.isArray(row.options)) {
+    for (const [timeframe, list] of Object.entries(row.options)) {
+      if (isTimeframe(timeframe) && Array.isArray(list)) options[timeframe] = list.map(String)
+    }
   }
+  return { timeframes, options }
 }
 
 export function toReads(value: unknown): TimeframeRead[] {

@@ -228,7 +228,7 @@ export function Checklist({ profile, trades, onSaved }: ChecklistProps) {
         </section>
       </div>
 
-      <TimeframeStrategyCard profile={profile} onSaved={onSaved} />
+      <TimeframeStrategyCard profile={profile} checklist={items} onSaved={onSaved} />
 
       <section className="flex flex-col gap-12">
         <h3 className={PANEL_TITLE}>Results</h3>
