@@ -9,6 +9,12 @@
  *
  * Writes only. A GET is safe to repeat, and charging reads to the last button
  * would spin the sidebar link for every page load and every background poll.
+ *
+ * Action buttons only: save, delete, update and the like. Toggles (checklist
+ * ticks, likes, switches, tabs, segmented pickers) save in the background and
+ * show their new state at once, so they never spin or block. A toggle is a
+ * button with `aria-pressed` / `aria-checked` or a toggle role; anything else
+ * can opt out with `data-no-busy`.
  */
 
 /** How long after a press a write still counts as caused by it. Handlers
@@ -26,8 +32,19 @@ function isBusy(element: Element | null): boolean {
   return element?.getAttribute('aria-busy') === 'true'
 }
 
+const TOGGLE_ROLES = new Set(['switch', 'checkbox', 'radio', 'tab', 'option', 'menuitemcheckbox', 'menuitemradio'])
+
+function isAction(button: HTMLElement | null): button is HTMLElement {
+  if (!button) return false
+  if (button.hasAttribute('aria-pressed') || button.hasAttribute('aria-checked')) return false
+  if (TOGGLE_ROLES.has(button.getAttribute('role') ?? '')) return false
+  return !button.closest('[data-no-busy]')
+}
+
+/** Remembers the pressed button. A toggle clears it, so its write is not
+ *  charged to an action button pressed a moment earlier. */
 function arm(button: HTMLElement | null) {
-  armed = button ? { button, until: Date.now() + ARM_MS } : null
+  armed = isAction(button) ? { button, until: Date.now() + ARM_MS } : null
 }
 
 function block(event: Event) {
