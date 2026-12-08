@@ -78,7 +78,7 @@ export function JournalSwitcher(props: JournalSwitcherProps) {
     <div ref={wrapper} className="relative min-w-0">
       <button
         type="button"
-        className={`${PILL} ${PILL_IDLE} max-w-[220px] max-[560px]:max-w-[150px]`}
+        className={`${PILL} ${PILL_IDLE} max-w-220 max-[560px]:max-w-150`}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Journal: ${current === null ? 'All accounts' : journalLabel(current)}`}
@@ -192,6 +192,7 @@ function ManageJournals({
       onProfileSaved()
       onChange(name)
       setDraft('')
+      onClose()
       toast.success('Journal created', `New trades will be logged to ${name}.`)
     })
   }
