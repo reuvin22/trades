@@ -1339,3 +1339,29 @@
     transform: translate3d(64px, 64px, 0);
   }
 }
+
+/* A button waiting on the request it started (lib/busyButtons.ts): a spinner
+   before its label, and no second press. Buttons that draw their own spinner
+   keep theirs alone. */
+button[aria-busy="true"] {
+  cursor: progress;
+  pointer-events: none;
+  opacity: 0.8;
+}
+button[aria-busy="true"]:not(:has(svg.animate-spin))::before {
+  content: '';
+  display: inline-block;
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.45em;
+  vertical-align: -0.12em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: busy-spin 0.7s linear infinite;
+}
+@keyframes busy-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  button[aria-busy="true"]::before { animation-duration: 2s; }
+}

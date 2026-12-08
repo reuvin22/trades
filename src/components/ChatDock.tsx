@@ -1186,7 +1186,7 @@ export function ChatDock({ user }: { user: AuthUser | null }) {
                     <button
                       type="submit"
                       className={DOCK_SEND}
-                      disabled={draft.trim() === '' && attached === null}
+                      disabled={sendingImage || (draft.trim() === '' && attached === null)}
                       aria-label="Send"
                     >
                       <SendIcon size={16} />

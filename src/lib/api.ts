@@ -15,6 +15,7 @@
  */
 
 import { DEFAULT_TTL_MS, invalidate, through } from './apiCache'
+import { trackWrite } from './busyButtons'
 import { pathAllowed } from './entitlements'
 /**
  * Same-origin by default, which is what the rewrite in vercel.json arranges.
@@ -112,10 +113,13 @@ export async function apiFetch<T>(path: string, options: Options = {}): Promise<
      * said *before* the write — so the reload that follows a save was served
      * the old journal, and the edit only appeared after a page refresh.
      */
+    // The button that asked for this write stays busy until it lands.
+    const release = trackWrite()
     try {
       return await send<T>(url, method, body, headersFor(body), signal)
     } finally {
       invalidate(prefix)
+      release()
     }
   }
 
