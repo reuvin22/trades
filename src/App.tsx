@@ -569,6 +569,7 @@ function App() {
         account={logTo}
         journals={journalsOf(profile, trades)}
         checklist={profile?.checklist ?? []}
+        strategy={profile?.timeframeStrategy}
         setups={profile?.strategies ?? []}
         onClose={() => setLogging(false)}
         onSave={async (trade) => {

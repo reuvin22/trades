@@ -11,7 +11,7 @@ import {
 import { TradeLog, type LogVariant } from '../components/TradeLog'
 import { AnalyticsBoard } from '../components/AnalyticsBoard'
 import { PAGE_HEAD, PAGE_SUB, PAGE_TITLE, ROW_STAGGER, SECTION_ASK, TAB, TAB_ON, TABS } from '../components/ui'
-import { ChecklistResults } from '../components/ChecklistParts'
+import { ChecklistResults, TimeframeResults } from '../components/ChecklistParts'
 import { useChecklistDays } from '../lib/checklist'
 import { deriveStats, startingCapital } from '../lib/stats'
 import { moneyIn } from '../lib/journalStats'
@@ -76,6 +76,7 @@ function ChecklistTab({
         ones where you skipped it; daily items count for every trade that day.
       </p>
       <ChecklistResults items={profile?.checklist ?? []} trades={trades} days={days} money={money} />
+      <TimeframeResults trades={trades} money={money} />
     </>
   )
 }

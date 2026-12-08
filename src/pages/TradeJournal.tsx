@@ -78,6 +78,9 @@ function TradeFacts({ trade, money, checklist }: { trade: StoredTrade; money: Mo
     ['Emotion before', trade.emotionBefore || '—'],
     ['Emotion during', trade.emotionDuring || '—'],
   ]
+  if (trade.timeframeReads.length) {
+    facts.push(['Timeframes', trade.timeframeReads.map((read) => `${read.timeframe}: ${read.picks.join(', ')}`).join(' · ')])
+  }
   if (perTrade.length) {
     facts.push(['Checklist', `${ticked.length} / ${perTrade.length}${ticked.length ? ` · ${ticked.map((item) => item.label).join(', ')}` : ''}`, ticked.length === perTrade.length ? 'good' : ''])
   }
@@ -164,7 +167,7 @@ export function TradeJournal({ profile, trades, loading, error, reload }: TradeJ
     {error && <p className="journal-error" role="alert">{error}</p>}
     <JournalWorkspace trades={shown} loading={loading} money={money} checklist={profile?.checklist ?? []} onOpen={setActive} />
     <TradeActions trade={active} onClose={() => setActive(null)} onEdit={(trade) => { setActive(null); setEditing(trade) }} onDelete={async (trade) => { try { await deleteTrade(trade.id); setActive(null); reload(); toast.success('Trade deleted', `${trade.ticker || 'Trade'} removed.`) } catch (cause) { toast.error('Could not delete trade', readableApiError(cause)) } }} />
-    <QuickAddTrade open={editing !== null} initial={editing ? toEntry(editing) : null} journals={journalsOf(profile, trades)} checklist={profile?.checklist ?? []} setups={profile?.strategies ?? []} onClose={() => setEditing(null)} onSave={async (entry) => { if (!editing) return; await updateTrade(editing.id, entry); setEditing(null); reload() }} />
+    <QuickAddTrade open={editing !== null} initial={editing ? toEntry(editing) : null} journals={journalsOf(profile, trades)} checklist={profile?.checklist ?? []} strategy={profile?.timeframeStrategy} setups={profile?.strategies ?? []} onClose={() => setEditing(null)} onSave={async (entry) => { if (!editing) return; await updateTrade(editing.id, entry); setEditing(null); reload() }} />
     <CsvImport open={importing} onClose={() => setImporting(false)} onImported={reload} />
   </div>
 }

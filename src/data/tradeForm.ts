@@ -1,3 +1,4 @@
+import type { TimeframeRead } from '../lib/checklist'
 export type Direction = 'Long' | 'Short'
 export type SizeUnit = 'Shares' | 'Lots' | 'Contracts'
 export type Compliance = 'yes' | 'no' | ''
@@ -29,6 +30,8 @@ export type TradeEntry = {
   compliedManagement: Compliance
   /** Ids of the per-trade checklist items ticked before entry. */
   checklist: string[]
+  /** Top-down analysis: what each timeframe showed. */
+  timeframeReads: TimeframeRead[]
   emotionBefore: string
   emotionDuring: string
   mistakes: string[]
@@ -140,6 +143,7 @@ export const EMPTY_TRADE: TradeEntry = {
   compliedExit: '',
   compliedManagement: '',
   checklist: [],
+  timeframeReads: [],
   emotionBefore: '',
   emotionDuring: '',
   mistakes: [],

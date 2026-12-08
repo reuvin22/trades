@@ -50,6 +50,85 @@ export function toChecklist(value: unknown): ChecklistItem[] {
   )
 }
 
+/* ------------------------------------------------------- timeframe reads */
+
+/** The charts read top-down, highest first. Mirrors the API's list. */
+export const TIMEFRAMES = ['1D', '4H', '1H', '30m', '15m', '1m'] as const
+export type Timeframe = (typeof TIMEFRAMES)[number]
+
+/** Offered until the trader names their own. */
+export const DEFAULT_TIMEFRAME_OPTIONS = [
+  'Bullish bias',
+  'Bearish bias',
+  'Long',
+  'Short',
+  'Accumulation',
+  'Manipulation',
+  'Distribution',
+]
+
+export type TimeframeStrategy = { timeframes: Timeframe[]; options: string[] }
+export type TimeframeRead = { timeframe: Timeframe; picks: string[] }
+
+export const EMPTY_STRATEGY: TimeframeStrategy = { timeframes: [], options: [] }
+
+function isTimeframe(value: unknown): value is Timeframe {
+  return TIMEFRAMES.includes(value as Timeframe)
+}
+
+/** The reads offered: the trader's own, or the defaults while they have none. */
+export function optionsOf(strategy: TimeframeStrategy): string[] {
+  return strategy.options.length > 0 ? strategy.options : DEFAULT_TIMEFRAME_OPTIONS
+}
+
+export function toStrategy(value: unknown): TimeframeStrategy {
+  const row = (value ?? {}) as Record<string, unknown>
+  return {
+    timeframes: Array.isArray(row.timeframes) ? row.timeframes.filter(isTimeframe) : [],
+    options: Array.isArray(row.options) ? row.options.map(String) : [],
+  }
+}
+
+export function toReads(value: unknown): TimeframeRead[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((row: Record<string, unknown>) =>
+    isTimeframe(row?.timeframe) && Array.isArray(row.picks)
+      ? [{ timeframe: row.timeframe, picks: row.picks.map(String) }]
+      : [],
+  )
+}
+
+/** Flip one pick on one timeframe, keeping the list highest timeframe first. */
+export function togglePick(reads: TimeframeRead[], timeframe: Timeframe, pick: string): TimeframeRead[] {
+  const current = reads.find((read) => read.timeframe === timeframe)?.picks ?? []
+  const picks = current.includes(pick) ? current.filter((entry) => entry !== pick) : [...current, pick]
+  const others = reads.filter((read) => read.timeframe !== timeframe)
+  const next = picks.length ? [...others, { timeframe, picks }] : others
+  return TIMEFRAMES.flatMap((tf) => next.filter((read) => read.timeframe === tf))
+}
+
+export type ReadStats = { timeframe: Timeframe; pick: string; count: number; winRate: number | null; pl: number }
+
+/** Results for every timeframe and read logged, highest timeframe first, then most used. */
+export function summariseReads(trades: StoredTrade[]): ReadStats[] {
+  const groups = new Map<string, StoredTrade[]>()
+  for (const trade of trades) {
+    if (trade.netPl === null) continue
+    for (const read of trade.timeframeReads) {
+      for (const pick of read.picks) {
+        const key = `${read.timeframe}\u0000${pick}`
+        groups.set(key, [...(groups.get(key) ?? []), trade])
+      }
+    }
+  }
+  return [...groups.entries()]
+    .map(([key, group]) => {
+      const [timeframe, pick] = key.split('\u0000') as [Timeframe, string]
+      return { timeframe, pick, count: group.length, winRate: winRate(group), pl: total(group) }
+    })
+    .sort((a, b) => TIMEFRAMES.indexOf(a.timeframe) - TIMEFRAMES.indexOf(b.timeframe) || b.count - a.count)
+}
+
 /* ------------------------------------------------------------ daily ticks */
 
 /** Ticked day-scope item ids, keyed by YYYY-MM-DD. */

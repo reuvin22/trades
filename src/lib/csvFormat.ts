@@ -590,6 +590,7 @@ export function formatCsv(text: string, override?: Mapping): FormatResult {
       // Worked out by the server from the stop and target above.
       riskReward: '',
       checklist: [],
+      timeframeReads: [],
       account: '',
       // The session follows from the entry time, and the server works it out.
       sessions: [],

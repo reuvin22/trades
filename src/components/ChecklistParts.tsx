@@ -19,7 +19,7 @@ import {
   TD,
   TH,
 } from './ui'
-import { SCOPE_LABEL, summariseChecklist, type ChecklistItem, type DayTicks } from '../lib/checklist'
+import { SCOPE_LABEL, summariseChecklist, summariseReads, type ChecklistItem, type DayTicks } from '../lib/checklist'
 import type { StoredTrade } from '../lib/trades'
 
 type Money = (value: number) => string
@@ -169,5 +169,47 @@ export function ChecklistResults({
         </div>
       </section>
     </div>
+  )
+}
+
+/** Results for each timeframe read logged, e.g. "4H · Bullish bias". */
+export function TimeframeResults({ trades, money }: { trades: StoredTrade[]; money: Money }) {
+  const rows = useMemo(() => summariseReads(trades), [trades])
+
+  return (
+    <section className={`${CARD} ${PANEL}`}>
+      <div className={PANEL_HEAD}>
+        <h3 className={PANEL_TITLE}>By timeframe read</h3>
+        {rows.length > 0 && <span className={PANEL_NOTE}>closed trades</span>}
+      </div>
+      {rows.length === 0 ? (
+        <p className={PANEL_EMPTY}>Pick what each timeframe showed when you log a trade, and its results appear here.</p>
+      ) : (
+        <div className={`${TABLE_WRAP} mt-0!`}>
+          <table className={`${TABLE} min-w-560!`}>
+            <thead>
+              <tr>
+                <th className={TH}>Timeframe</th>
+                <th className={TH}>Read</th>
+                <th className={TH}>Trades</th>
+                <th className={TH}>Win rate</th>
+                <th className={TH}>P&amp;L</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={`${row.timeframe}-${row.pick}`} className={ROW}>
+                  <td className={`${TD} font-semibold tabular-nums text-fg-strong`}>{row.timeframe}</td>
+                  <td className={TD}>{row.pick}</td>
+                  <td className={`${TD} tabular-nums`}>{row.count}</td>
+                  <td className={`${TD} tabular-nums`}>{percent(row.winRate)}</td>
+                  <td className={`${TD} tabular-nums ${tone(row.pl)}`}>{signedMoney(row.pl, money)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   )
 }

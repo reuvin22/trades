@@ -1,3 +1,4 @@
+import { toReads, type TimeframeRead } from './checklist'
 import { useCallback, useEffect, useState } from 'react'
 import { readCache, writeCache } from './cache'
 import { apiFetch, date, fromIso, num, readableApiError, toIso } from './api'
@@ -38,6 +39,7 @@ export type StoredTrade = {
   compliedExit: string
   compliedManagement: string
   checklist: string[]
+  timeframeReads: TimeframeRead[]
   emotionBefore: string
   emotionDuring: string
   mistakes: string[]
@@ -139,6 +141,7 @@ export function toStored(wire: TradeWire): StoredTrade {
     compliedExit: String(wire.complied_exit ?? ''),
     compliedManagement: String(wire.complied_management ?? ''),
     checklist: Array.isArray(wire.checklist) ? wire.checklist.map(String) : [],
+    timeframeReads: toReads(wire.timeframe_reads),
     emotionBefore: String(wire.emotion_before ?? ''),
     emotionDuring: String(wire.emotion_during ?? ''),
     mistakes: Array.isArray(wire.mistakes) ? wire.mistakes.map(String) : [],
@@ -178,6 +181,7 @@ function toWire(trade: TradeEntry): Record<string, unknown> {
     complied_exit: trade.compliedExit,
     complied_management: trade.compliedManagement,
     checklist: trade.checklist,
+    timeframe_reads: trade.timeframeReads,
     emotion_before: trade.emotionBefore,
     emotion_during: trade.emotionDuring,
     mistakes: trade.mistakes,
@@ -273,6 +277,7 @@ export function toEntry(trade: StoredTrade): TradeEntry {
     compliedExit: trade.compliedExit as TradeEntry['compliedExit'],
     compliedManagement: trade.compliedManagement as TradeEntry['compliedManagement'],
     checklist: trade.checklist,
+    timeframeReads: trade.timeframeReads,
     emotionBefore: trade.emotionBefore,
     emotionDuring: trade.emotionDuring,
     mistakes: trade.mistakes,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { toChecklist, type ChecklistItem } from './checklist'
+import { toChecklist, toStrategy, type ChecklistItem, type TimeframeStrategy } from './checklist'
 import { readCache, writeCache } from './cache'
 import { apiFetch, date, num, readableApiError } from './api'
 import type { AuthUser } from './useAuth'
@@ -60,6 +60,8 @@ export type Profile = {
   journalAccounts?: string[]
   /** The trader's own pre-trade checklist, edited on the Checklist page. */
   checklist?: ChecklistItem[]
+  /** The timeframes read top-down, and the reads to choose from. */
+  timeframeStrategy?: TimeframeStrategy
 
   /** Which kind of account this is. Defaults to individual. */
   accountType?: AccountType
@@ -180,6 +182,15 @@ export async function savePropAccounts(accounts: PropAccount[]): Promise<Profile
   const wire = await apiFetch<ProfileWire>('/api/v1/me', {
     method: 'PATCH',
     body: { prop_accounts: accounts },
+  })
+  return toProfile(wire)
+}
+
+/** The timeframes and reads the trader works with, replaced whole. */
+export async function saveTimeframeStrategy(strategy: TimeframeStrategy): Promise<Profile> {
+  const wire = await apiFetch<ProfileWire>('/api/v1/me', {
+    method: 'PATCH',
+    body: { timeframe_strategy: strategy },
   })
   return toProfile(wire)
 }
@@ -416,6 +427,7 @@ function toProfile(wire: ProfileWire): Profile {
     propFirms: Array.isArray(wire.prop_firms) ? wire.prop_firms.map(String) : [],
     journalAccounts: Array.isArray(wire.journal_accounts) ? wire.journal_accounts.map(String) : [],
     checklist: toChecklist(wire.checklist),
+    timeframeStrategy: toStrategy(wire.timeframe_strategy),
     propPayouts: Array.isArray(wire.prop_payouts)
       ? wire.prop_payouts.map((row: Record<string, unknown>) => ({
           id: String(row.id ?? ''),

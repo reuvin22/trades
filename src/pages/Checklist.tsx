@@ -1,5 +1,6 @@
 import { useMemo, useState, type SubmitEvent } from 'react'
-import { ChecklistResults, TickList } from '../components/ChecklistParts'
+import { ChecklistResults, TickList, TimeframeResults } from '../components/ChecklistParts'
+import { TimeframeStrategyCard } from '../components/TimeframeStrategyCard'
 import {
   CARD,
   FIELD,
@@ -227,9 +228,12 @@ export function Checklist({ profile, trades, onSaved }: ChecklistProps) {
         </section>
       </div>
 
+      <TimeframeStrategyCard profile={profile} onSaved={onSaved} />
+
       <section className="flex flex-col gap-12">
         <h3 className={PANEL_TITLE}>Results</h3>
         <ChecklistResults items={items} trades={trades} days={days} money={money} />
+        <TimeframeResults trades={trades} money={money} />
       </section>
     </div>
   )

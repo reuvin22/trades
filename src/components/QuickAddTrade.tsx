@@ -67,7 +67,7 @@ import {
 } from './ui'
 import { hasFeature } from '../lib/entitlements'
 import { journalLabel } from '../lib/journalAccounts'
-import type { ChecklistItem } from '../lib/checklist'
+import { EMPTY_STRATEGY, TIMEFRAMES, optionsOf, togglePick, type ChecklistItem, type TimeframeStrategy } from '../lib/checklist'
 import { TickList } from './ChecklistParts'
 
 type QuickAddTradeProps = {
@@ -97,6 +97,8 @@ type QuickAddTradeProps = {
   journals?: string[]
   /** The trader's checklist; the per-trade items are ticked here. */
   checklist?: ChecklistItem[]
+  /** The timeframes read top-down; each gets a row of reads to pick from. */
+  strategy?: TimeframeStrategy
 }
 
 /**
@@ -175,11 +177,20 @@ export function QuickAddTrade({
   account = '',
   journals = [],
   checklist = [],
+  strategy = EMPTY_STRATEGY,
 }: QuickAddTradeProps) {
   const perTrade = checklist.filter((item) => item.scope === 'trade')
   const editing = initial !== null
   const dialog = useRef<HTMLDialogElement>(null)
   const [trade, setTrade] = useState<TradeEntry>(EMPTY_TRADE)
+  // The trader's timeframes, plus any this trade was read on before they changed them.
+  const readFrames = TIMEFRAMES.filter(
+    (tf) => strategy.timeframes.includes(tf) || trade.timeframeReads.some((read) => read.timeframe === tf),
+  )
+  const readChoices = [
+    ...optionsOf(strategy),
+    ...checklist.map((item) => item.label).filter((label) => !optionsOf(strategy).includes(label)),
+  ]
   const [showGaps, setShowGaps] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
@@ -558,6 +569,41 @@ export function QuickAddTrade({
                 }
               />
               <p className={FIELD_HINT}>Daily items, like Pre-Market Analysis, are ticked once a day on the Checklist page.</p>
+            </fieldset>
+          )}
+
+          {readFrames.length > 0 && (
+            <fieldset className={FIELD_GROUP}>
+              <legend className={FIELD_LEGEND}>
+                <span className={GROUP_GLYPH}>&#128200;</span>
+                Timeframe analysis
+              </legend>
+              <div className="flex flex-col gap-12">
+                {readFrames.map((timeframe) => {
+                  const picks = trade.timeframeReads.find((read) => read.timeframe === timeframe)?.picks ?? []
+                  // A pick no longer offered stays visible on the trade that has it.
+                  const choices = [...readChoices, ...picks.filter((pick) => !readChoices.includes(pick))]
+                  return (
+                    <div key={timeframe} className="grid grid-cols-[44px_minmax(0,1fr)] items-start gap-10">
+                      <span className="pt-5 text-[13px] font-semibold tabular-nums text-fg-strong">{timeframe}</span>
+                      <div className={TAG_CLOUD}>
+                        {choices.map((choice) => (
+                          <button
+                            key={choice}
+                            type="button"
+                            className={TAG_TOGGLE}
+                            aria-pressed={picks.includes(choice)}
+                            onClick={() => update('timeframeReads', togglePick(trade.timeframeReads, timeframe, choice))}
+                          >
+                            {choice}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <p className={FIELD_HINT}>Pick what each timeframe showed. Change the timeframes and reads on the Checklist page.</p>
             </fieldset>
           )}
 
